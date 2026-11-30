@@ -7,6 +7,30 @@ start = ["launcher", "keyboard_layout", "workspaces", "control-center", "umbriel
 center = ["clock"]
 end = ["media", "notifications", "clipboard", "volume", "brightness", "battery", "sysmon", "weather", "bluetooth", "network", "tray", "session"]
 
+[widget.global_menu]
+type = "amancode22/global-menu:menubar"
+
+[plugins]
+enabled = [
+  "noctalia/umbriel-companion",
+  "nightwatch75/file-search",
+  "noctalia/notes",
+  "dunarand/bookmarks",
+  "aristides/udiskie",
+  "yuuto/arch-updater",
+  "weinguyen/procmon",
+  "gustav0ar/drive-health",
+  "noctalia/translator",
+  "weinguyen/shell-command",
+  "thaer99ob/default-apps",
+  "vn1k/cursor",
+  "vn1k/icons",
+  "liamwh/emoji-picker",
+  "amancode22/global-menu",
+  "noctalia/wallhaven",
+  "noctalia/timer",
+]
+
 [idle.behavior.lock]
 timeout = 1800
 action = "lock"

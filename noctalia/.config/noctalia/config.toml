@@ -37,35 +37,7 @@ community_ids = ["opencode", "neovim", "fzf", "starship", "bat", "lsd", "tmux"]
 
 
 # =============================================================================
-#  Плагины
-# =============================================================================
-# Базовый список. В host-файлах массив `enabled` задаётся целиком (TOML не
-# сливает массивы): если host-файл его переопределяет, там нужен полный список.
-
-[plugins]
-enabled = [
-  "noctalia/umbriel-companion",
-  "nightwatch75/file-search",
-  "noctalia/notes",
-  "dunarand/bookmarks",
-  "aristides/udiskie",
-  "yuuto/arch-updater",
-  "weinguyen/procmon",
-  "gustav0ar/drive-health",
-  "noctalia/translator",
-  "weinguyen/shell-command",
-  "thaer99ob/default-apps",
-  "vn1k/cursor",
-  "vn1k/icons",
-  "liamwh/emoji-picker",
-  "amancode22/global-menu",
-  "noctalia/wallhaven",
-  "noctalia/timer",
-]
-
-
-# =============================================================================
-#  Бар
+#  Бар: общие свойства. Состав бара и список плагинов — в zz-host.toml.
 # =============================================================================
 
 [bar.main]
@@ -73,10 +45,6 @@ position = "top"
 thickness = 34
 background_opacity = 0.7
 margin_ends = 50
-
-start = ["workspaces", "umbriel_companion", "file_search", "notes", "taskbar"]
-center = ["weather", "spacer_2", "clock", "spacer_2"]
-end = ["media", "control-center", "arch_updater", "udiskie", "keyboard_layout", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "sysmon", "tray", "session"]
 
 [bar.main.dead_zone.actions]
 left = "panel-toggle launcher"
@@ -132,9 +100,6 @@ type = "yuuto/arch-updater:widget"
 
 [widget.timer]
 type = "noctalia/timer:bar"
-
-[widget.global_menu]
-type = "amancode22/global-menu:menubar"
 
 [widget.udiskie]
 type = "aristides/udiskie:status"
