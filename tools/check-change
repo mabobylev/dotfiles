@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Проверить именно содержимое индекса Git, которое попадёт в коммит.
+set -euo pipefail
+scope=${1:-}
+case "$scope" in
+  pc|laptop|shared) ;;
+  *) echo 'Использование: tools/check-change pc|laptop|shared' >&2; exit 2 ;;
+esac
+cd "$(git rev-parse --show-toplevel)"
+base=$(git rev-parse HEAD)
+staged=$(git write-tree)
+git diff --check "$base" "$staged"
+if [[ "$scope" != shared ]] && ! git diff --quiet "$base" "$staged" -- . ":(exclude)host-$scope/**"; then
+  echo "В индексе есть файлы вне host-$scope/:" >&2
+  git diff --name-only --no-renames "$base" "$staged" -- . ":(exclude)host-$scope/**" >&2
+  exit 1
+fi
+
+umask 077
+sandbox=$(mktemp -d "${TMPDIR:-/tmp/opencode}/dotfiles-check.XXXXXX")
+trap 'rm -rf -- "$sandbox"' EXIT
+command -v noctalia >/dev/null
+command -v umbriel >/dev/null
+
+# Ни одна команда тестовой установки не должна попасть в работающую сессию.
+run_in_home() {
+  env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$home" DOTFILES_DIR="$copy" \
+    LANG=C.UTF-8 TERM=xterm-256color XDG_CONFIG_HOME="$home/.config" \
+    XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/no-bus" \
+    TMUX_TMPDIR="$runtime" "$@"
+}
+
+check_export() {
+  run_in_home noctalia config export merged --credentials omit >"$sandbox/after.toml"
+  if [[ "$scope" != shared && "$scope" != "$host" ]]; then
+    diff -u "$sandbox/before.toml" "$sandbox/after.toml"
+  fi
+}
+
+for host in pc laptop; do
+  home="$sandbox/$host"
+  runtime="$home/run"
+  copy="$home/.dotfiles"
+  mkdir -p -m 700 "$home" "$runtime"
+  run_in_home git clone --quiet --shared --no-checkout . "$copy"
+  run_in_home git -C "$copy" checkout --quiet --detach "$base"
+  revision=$(run_in_home git -C "$copy" -c user.name=check -c user.email=check@localhost \
+    commit-tree "$staged" -p "$base" -m 'staged configuration under test')
+  if ! run_in_home "$copy/apply.sh" "$host" >"$sandbox/base-$host.log" 2>&1; then
+    cat "$sandbox/base-$host.log" >&2
+    exit 1
+  fi
+  run_in_home noctalia config export merged --credentials omit >"$sandbox/before.toml"
+
+  run_in_home git -C "$copy" checkout --quiet --detach "$revision"
+  run_in_home "$copy/apply.sh" "$host"
+  check_export
+
+  mv "$home" "$sandbox/upgrade-$host"
+  mkdir -p -m 700 "$home" "$runtime"
+  mv "$sandbox/upgrade-$host/.dotfiles" "$copy"
+  run_in_home "$copy/apply.sh" "$host"
+  check_export
+  printf '%s: обновление и чистая установка прошли\n' "$host"
+done

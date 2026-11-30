@@ -23,9 +23,8 @@
 и `host-laptop/.config/noctalia/zz-host.toml`. В обоих профилях блокировка —
 через 30 минут, отключение экрана — через час бездействия.
 
-`~/.config/starship.toml` stow-ится из `home/.config/starship.toml`.
-Noctalia переписывает в нём только блок палитры между маркерами
-`NOCTALIA STARSHIP PALETTE`; структурные настройки prompt хранятся в git.
+Структура приглашения Starship общая (`starship/starship.toml`). `apply.sh` готовит локальный
+`~/.config/starship.toml`, в котором Noctalia меняет палитру.
 Конфиг REAPER в stow-набор не входит: он лежит локально в
 `~/.config/REAPER` (около 1 ГБ ресурсов) и включён в restic. Конфиг
 opencode тоже локальный, в `~/.config/opencode`.
@@ -53,6 +52,22 @@ opencode тоже локальный, в `~/.config/opencode`.
 `stow` нужных пакетов, проверяет конфиги, включает таймеры restic, на ПК при
 наличии бинарника — `xembsni.service`, затем запускает `dotfiles-check`.
 
+## Что синхронизировать
+
+| Где менять | Что хранится | На кого влияет |
+|---|---|---|
+| `host-pc/` и `host-laptop/` | Выходы, ввод, idle, состав бара и включённые плагины | Только выбранная машина |
+| Общие stow-пакеты и скрипты | Бинды, настройки приложений, интеграция тем, установка | Обе машины |
+| GUI Noctalia и сгенерированные палитры | Текущая тема, обои, позиции на экране, локальные предпочтения | Текущая сессия и следующие входы на этой машине |
+
+Правку только для ПК или ноутбука добавляй в индекс конкретными путями из
+его `host-*`. Перед коммитом проверь `git diff --cached` и запусти
+`tools/check-change pc` или `tools/check-change laptop`. Команда остановится,
+если в индексе есть файлы вне выбранного профиля. Для согласованного общего
+изменения — отдельный коммит и `tools/check-change shared`. Проверка запускает
+`apply.sh` для обоих профилей во временных `$HOME`: на чистой установке и
+при обновлении с `HEAD` до staged-версии. Подробности — в [AGENTS.md](AGENTS.md).
+
 ## Темизация
 
 Палитру и оформление приложений ведёт Noctalia, а не старый `theme-apply`.
@@ -76,9 +91,31 @@ community-шаблоны `opencode`, `neovim`, `fzf`, `starship`, `bat`, `lsd`,
 | opencode | `~/.config/opencode/themes/matugen.json` |
 | tmux | `~/.config/tmux/themes/noctalia.conf` |
 
-Исключение — starship: `~/.config/starship.toml` stow-ится из `home`, а
-Noctalia переписывает в нём только палитровый блок между маркерами
-`NOCTALIA STARSHIP PALETTE` (через симлинк, структура prompt остаётся в git).
+У Starship `~/.config/starship.toml` — обычный файл. При смене темы
+Noctalia обновляет в нём блок `NOCTALIA STARSHIP PALETTE`, не изменяя Git.
+При очередном `apply.sh` общая структура обновляется, а локальная палитра
+сохраняется. Строка `# dotfiles-template-sha256:` позволяет отличить
+предыдущую версию шаблона от ручной правки. При конфликте сравни структуру
+с `starship/starship.toml`. Чтобы именно принять версию репозитория, запусти
+`./apply.sh <профиль> --reset-starship`: предыдущий файл сохранится рядом в `.bak-*`.
+
+При переходе со старой версии проверь `git status --short` перед `pull`.
+Если изменился именно старый `home/.config/starship.toml` и `~/.config/starship.toml`
+ещё ссылается на него, сохрани действующий prompt как обычный файл **до**
+обновления. Следующие команды — для этого разового случая, из `~/.dotfiles`:
+
+```bash
+old=home/.config/starship.toml
+live="$HOME/.config/starship.toml"
+if [[ -L "$live" && "$live" -ef "$old" ]]; then
+  tmp=$(mktemp "$HOME/.config/starship-migrate.XXXXXX") &&
+    cp -pL -- "$live" "$tmp" && mv -T -- "$tmp" "$live" &&
+    git stash push -m 'Starship до разделения палитры' -- "$old"
+fi
+```
+
+После этого — обычные `git pull --ff-only` и `./apply.sh <профиль>`.
+Старая версия сохранена в stash; накладывать её поверх нового дерева не нужно.
 
 Раскладка tmux-бара и иконки лежат отдельно в
 `~/.config/tmux/themes/bar.conf`; цвета в нём берутся из переменных
@@ -109,7 +146,7 @@ Noctalia переписывает в нём только палитровый б
 | `default-apps` | выбор приложений по умолчанию |
 | `cursor`, `icons` | курсоры и иконки |
 | `emoji-picker` | эмодзи по `Mod+.` |
-| `global-menu` | меню активного приложения в баре (`menubar`) |
+| `global-menu` | меню активного приложения в баре (`menubar`), только ноутбук |
 | `codexbar-meter` | остаток лимитов Codex из CodexBar (только на ПК) |
 
 Тема, состав бара, список плагинов и обои по умолчанию задаются в
@@ -117,9 +154,8 @@ Noctalia переписывает в нём только палитровый б
 `~/.local/state/noctalia/settings.toml`, который имеет приоритет; после
 правок через GUI полезно сверять результат с
 `noctalia config export merged`. Машинное состояние (локскрин на `DP-2`,
-раскладка мониторов, последние обои) остаётся локальным. Массив
-`plugins.enabled` в host-файле заменяет общий список целиком — TOML не
-сливает массивы, поэтому там должен быть полный набор.
+раскладка мониторов, последние обои) остаётся локальным. Каждый профиль
+задаёт весь свой `plugins.enabled` и списки `bar.main.start/center/end`.
 
 Для `file-search` поставлен `ncdu`, для `screen_recorder` —
 `gpu-screen-recorder-git` и `slurp`, для `cursor` — `win2xcur` и
@@ -175,7 +211,7 @@ luciole --version
   больше не нужен.
 - Телеметрия выключена, community-шаблоны включены.
 - Виджеты бара: `sysmon`, `weather`, `taskbar` (на ПК), часы, раскладка,
-  `control-center`, `global_menu`, Codex-метр (на ПК), плюс-виджеты плагинов
+  `control-center`, `global_menu` (на ноутбуке), Codex-метр (на ПК), плюс-виджеты плагинов
   (`umbriel-companion`, `notes`, `file-search`, `arch-updater`, `timer`,
   `udiskie`). Состав и отступы бара могут отличаться по вкусу; актуальное
   состояние смотри в `noctalia/config.toml`,

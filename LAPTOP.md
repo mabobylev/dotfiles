@@ -92,16 +92,15 @@ cd ~/.dotfiles
 таймеры restic. `xembsni` на ноутбуке не нужен: скрипт его не трогает
 (для tray-иконок Lesta/Wine на ПК — раздел про `xembsni` в `README.md`).
 
-Если ноутбук уже настроен раньше, GUI-состояние может перекрывать новые
-значения из `config.toml`. Проверить и убрать только лишние блоки:
+На уже настроенном ноутбуке предпочтения из GUI имеют приоритет. Если
+после применения вид отличается от профиля, посмотреть действующие значения:
 
 ```sh
-grep -n '^\[bar.main\]\|^\[theme\]\|^\[plugins\]\|^\[wallpaper.default\]' \
-  ~/.local/state/noctalia/settings.toml
+noctalia config export merged --credentials omit
 ```
 
-Не удалять `[lockscreen_widgets]`, `[wallpaper.last]` и
-`[wallpaper.monitors.*]`. После правки — `noctalia msg config-reload`.
+Не очищать `settings.toml` при обновлении и не переносить его с ПК. Менять
+локальное предпочтение или закреплять его в `host-laptop` только по желанию.
 
 Если на ноутбуке остались битые ссылки на старый `~/.dotfiles-legacy`
 (например, в `~/.config/REAPER`), их нужно убрать:
@@ -112,6 +111,27 @@ find ~/.config -xtype l -print
 
 Конфиг REAPER в репозиторий не входит: он хранится локально в
 `~/.config/REAPER` и бэкапится restic. Конфиг opencode тоже локальный.
+
+### Обновление старой установки Starship
+
+До обновления `~/.config/starship.toml` был Stow-ссылкой. Noctalia меняет в
+нём палитру, поэтому Git может считать старый отслеживаемый файл изменённым и
+отказать `pull`. Выполни **до** `git pull`, из `~/.dotfiles`. Сначала сохрани
+действующий файл как обычный:
+
+```bash
+old=home/.config/starship.toml
+live="$HOME/.config/starship.toml"
+if [[ -L "$live" && "$live" -ef "$old" ]]; then
+  tmp=$(mktemp "$HOME/.config/starship-migrate.XXXXXX") &&
+    cp -pL -- "$live" "$tmp" && mv -T -- "$tmp" "$live" &&
+    git stash push -m 'Starship до разделения палитры' -- "$old"
+fi
+```
+
+Затем `git pull --ff-only`. Старую версию в stash не накладывать: новый
+`apply.sh` сам перенесёт локальную палитру в новый формат. Если `git status`
+показывает другие локальные правки, не прячь их в stash без разбора.
 
 Проверить, что ссылки не свёрнуты в каталоги:
 
@@ -166,22 +186,11 @@ umbriel outputs | sed -n '1,20p'
 
 ## 5. Noctalia: плагины и шаблоны
 
-`config.toml` уже содержит бар, виджеты, обои, погоду, ночной свет,
-шаблоны и общий список плагинов. После первичной установки плагинов
-проверить/включить нужное можно явно:
-
-```sh
-for p in \
-  noctalia/umbriel-companion noctalia/notes noctalia/timer \
-  noctalia/wallhaven noctalia/translator \
-  nightwatch75/file-search dunarand/bookmarks weinguyen/shell-command \
-  yuuto/arch-updater weinguyen/procmon gustav0ar/drive-health \
-  aristides/udiskie thaer99ob/default-apps \
-  vn1k/cursor vn1k/icons liamwh/emoji-picker
-do
-  noctalia msg plugins enable "$p"
-done
-```
+Общие параметры виджетов, обоев, погоды, ночного света и шаблонов — в
+`config.toml`. Состав бара, виджет Global Menu и весь список включённых
+плагинов ноутбука — в `host-laptop/.config/noctalia/zz-host.toml`.
+Проверить результат: `noctalia msg plugins list`. Не включать плагины
+повторно через GUI, если профиль уже их включает.
 
 Не включать:
 
@@ -216,9 +225,8 @@ xdg-mime default dev.noctalia.luciole.desktop inode/directory
 `~/.config/foot/themes/noctalia`, `~/.config/bat/themes/noctalia.tmTheme`,
 `~/.config/lsd/colors.yaml`, `~/.config/tmux/themes/noctalia.conf`,
 `~/.config/fzf/themes/noctalia.*`, `~/.config/nvim/lua/matugen.lua`,
-`~/.config/opencode/themes/matugen.json`, GTK/Qt-палитры и
-`~/.local/state/theme/starship.toml` (симлинк на
-`~/.config/starship.toml` создавать не нужно).
+`~/.config/opencode/themes/matugen.json`, GTK/Qt-палитры и палитровый блок
+в локальном `~/.config/starship.toml`. Симлинк в Git не нужен.
 
 GTK: если `~/.config/gtk-4.0/gtk.css` — симлинк на старую тему, заменить
 его обычным файлом с одной строкой:
@@ -256,9 +264,6 @@ sudo udevadm trigger --subsystem-match=power_supply
 umbriel config validate
 noctalia config validate
 foot -C
-tmux -L test -f ~/.config/tmux/tmux.conf new-session -d 'sleep 1' && \
-  tmux -L test show -gv status-right | grep -q 'cpu_percentage.sh' && \
-  tmux -L test kill-server
 nvim --headless -c 'lua print(pcall(require,"matugen"))' -c 'qa!'
 command -v tree-sitter
 luciole --version
@@ -291,23 +296,24 @@ dotfiles-check
 umbriel windows --json | jq -r '.[] | [.app_id,.title,(.xwayland|tostring)] | @tsv'
 ```
 
-и добавить правило в `~/.dotfiles/umbriel/.config/umbriel/config.toml`.
-У Umbriel нет селектора «все XWayland», поэтому правила перечисляют app_id
-явно. Правила PortProton/Steam на ноутбуке можно не трогать — они просто
-не совпадут.
+Правило только для ноутбука добавляй в подключённый файл профиля
+`host-laptop/.config/umbriel/host.d/`, не в общий конфиг. У Umbriel нет
+селектора «все XWayland», поэтому правила перечисляют app_id явно.
 
 ## 8. Зафиксировать результат
 
-На ноутбуке:
+Пример для изменения только экрана ноутбука (для другой правки выбери её
+точные пути). Общий пакет или `host-pc/` в такой коммит не включать:
 
 ```sh
 cd ~/.dotfiles
-git add host-laptop host-pc umbriel noctalia
-git commit -m "Configure laptop outputs and input"
-git push
+git add -- host-laptop/.config/umbriel/host.d/10-output.toml
+git diff --cached --name-only
+git diff --cached
+tools/check-change laptop && git commit -m "Configure laptop display" && git push
 ```
 
-На ПК после этого:
+На уже настроенном ПК для чисто ноутбучного коммита достаточно:
 
 ```sh
 cd ~/.dotfiles && git pull --ff-only
@@ -327,5 +333,7 @@ cd ~/.dotfiles && git pull --ff-only
 - Не ставить `gpu-screen-recorder`, игры и PortProton.
 - При слабом APU не включать обратно blur/shadows в
   `20-performance.toml`.
-- После `git pull` на любой машине: `./apply.sh <pc|laptop>`, затем
-  `umbriel msg config-reload` и `noctalia msg config-reload`.
+- Если приехали общие изменения или изменения своего профиля: `git pull --ff-only`,
+  затем из корня репозитория `./apply.sh laptop` на ноутбуке (`pc` на ПК)
+  и `umbriel msg config-reload`, `noctalia msg config-reload`. Для изменений
+  только в чужом `host-*` ничего переприменять не нужно.
