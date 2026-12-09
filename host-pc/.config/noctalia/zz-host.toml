@@ -1,9 +1,15 @@
 # host-pc: Codex-метр и полный набор плагинов рабочего ПК.
 
 [bar.main]
-start = ["workspaces", "umbriel_companion", "file_search", "notes", "taskbar"]
-center = ["weather", "spacer_2", "clock", "spacer_2", "codex_meter"]
-end = ["media", "control-center", "arch_updater", "udiskie", "keyboard_layout", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "sysmon", "tray", "session"]
+start = ["weather", "spacer_2", "codex_meter", "spacer_2", "umbriel_companion", "file_search", "notes", "spacer_2", "taskbar"]
+center = ["workspaces"]
+end = ["media", "arch_updater", "udiskie", "keyboard_layout", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "sysmon", "tray", "clock", "session"]
+
+[widget.spacer_2]
+expand = false
+
+[widget.taskbar]
+colorize_icons = true
 
 [widget.launcher]
 enabled = false
