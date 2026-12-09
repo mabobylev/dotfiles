@@ -8,7 +8,7 @@
 
 # Машинно-зависимые выходы подключаются отдельным пакетом host-pc/host-laptop.
 [include.optional]
-files = ["host.d/10-output.toml", "host.d/20-performance.toml", "host.d/30-input.toml", "noctalia.toml"]
+files = ["host.d/10-output.toml", "host.d/20-performance.toml", "host.d/30-input.toml", "host.d/40-games.toml", "noctalia.toml"]
 
 
 # =============================================================================
@@ -77,19 +77,44 @@ match.app_id = "^dev.noctalia.UmbrielSharePicker$"
 default_floating = true
 default_floating_size_px = { width = 800, height = 600 }
 
-# XWayland-приложения: у Umbriel нет селектора "все X11-окна", поэтому
-# перечисляем те, что раньше были плавающими в Sway.
+# Начальный рабочий стол для новых окон; 9 оставлен свободным.
 [[window_rule]]
-match.app_id = ["^PortProton$", "^steam_proton$"]
-default_floating = true
+match.app_id = "^foot(client)?$"
+default_workspace = 1
+
+[[window_rule]]
+match.app_id = "^firefox$"
+default_workspace = 2
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.luciole$"
+default_workspace = 3
+
+[[window_rule]]
+match.app_id = ["^dev\\.zed\\.Zed(-Preview)?$", "^zed$", "^org\\.x\\.editor$", "^xed$"]
+default_workspace = 4
+
+[[window_rule]]
+match.app_id = ["^org\\.gimp\\.GIMP$", "^gimp(-[0-9.]+)?$", "^org\\.inkscape\\.Inkscape$", "^inkscape$"]
+default_workspace = 5
+
+[[window_rule]]
+match.app_id = ["^org\\.telegram\\.desktop$", "^TelegramDesktop$"]
+default_workspace = 6
 
 [[window_rule]]
 match.app_id = "^REAPER$"
+default_workspace = 7
 default_floating = true
 
 [[window_rule]]
 match.app_id = "^com\\.bitwig\\.BitwigStudio$"
+default_workspace = 7
 default_floating = true
+
+[[window_rule]]
+match.app_id = ["^MorningDaw$", "^morningdaw$"]
+default_workspace = 7
 
 [[layer_rule]]
 match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$"
@@ -109,6 +134,8 @@ blur_optimized = false
 
 # Приложения и панели
 "Mod+Return" = { action = "spawn foot", repeat = false }
+"Mod+B" = { action = "spawn firefox", repeat = false }
+"Mod+N" = { action = "spawn luciole", repeat = false }
 "Mod+Space" = "spawn noctalia msg panel-toggle launcher"
 "Mod+S" = "spawn noctalia msg panel-toggle control-center"
 "Mod+Comma" = "spawn noctalia msg settings-toggle"

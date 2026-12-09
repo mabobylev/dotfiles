@@ -29,10 +29,9 @@
 `~/.config/REAPER` (около 1 ГБ ресурсов) и включён в restic. Конфиг
 opencode тоже локальный, в `~/.config/opencode`.
 
-Машинно-зависимые файлы подключаются через
-`[include.optional] files = ["host.d/10-output.toml",
-"host.d/20-performance.toml", "host.d/30-input.toml"]`
-в конфиге Umbriel.
+Машинно-зависимые файлы Umbriel подключаются через `[include.optional]`:
+`host.d/10-output.toml`, `host.d/20-performance.toml`, `host.d/30-input.toml`
+и `host.d/40-games.toml`.
 
 ## Ноутбук
 
@@ -200,6 +199,23 @@ noctalia config validate
 noctalia msg --help
 luciole --version
 ```
+
+## Рабочие столы
+
+На ПК и ноутбуке по девять столов. `Super+1…9` переключает стол,
+`Super+Shift+1…9` переносит окно.
+
+| Стол | Куда открываются новые окна | Быстрый запуск |
+|---|---|---|
+| 1 | Foot | `Super+Enter` |
+| 2 | Firefox | `Super+B` |
+| 3 | Luciole | `Super+N` |
+| 4 | Zed, Xed | |
+| 5 | GIMP, Inkscape | |
+| 6 | Telegram | |
+| 7 | REAPER, Bitwig, MorningDAW | |
+| 8 | Lesta Game Center, Мир танков и PortProton (только ПК) | |
+| 9 | Резерв | |
 
 ## Заметки
 

@@ -1,0 +1,5 @@
+# Стол 8: PortProton, Lesta Game Center и Мир танков.
+[[window_rule]]
+match.app_id = ["^PortProton$", "^steam_proton$", "^[Ll][Gg][Cc](\\.exe)?$", "^[Ww]orld[Oo]f[Tt]anks(\\.exe)?$"]
+default_workspace = 8
+default_floating = true

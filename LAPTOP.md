@@ -164,6 +164,7 @@ umbriel outputs
 mode = "1366x768@60"
 position = [0, 0]
 scale = 1.0
+workspaces = 9
 ```
 
 Для внешнего монитора добавить второй `[output.<connector>]`. VRR на
