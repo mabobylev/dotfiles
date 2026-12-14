@@ -30,12 +30,93 @@ run_in_home() {
     TMUX_TMPDIR="$runtime" "$@"
 }
 
+assert_stowed_configs() {
+  local host=$1 rel source resolved
+  for rel in \
+    .config/umbriel/config.toml \
+    .config/noctalia/config.toml \
+    .config/noctalia/zz-host.toml \
+    .config/fish/config.fish \
+    .config/systemd/user/restic-backup.service; do
+    case "$rel" in
+      .config/umbriel/*) source="umbriel/$rel" ;;
+      .config/noctalia/zz-host.toml) source="host-$host/$rel" ;;
+      .config/noctalia/*) source="noctalia/$rel" ;;
+      .config/fish/*) source="fish/$rel" ;;
+      .config/systemd/*) source="scripts/$rel" ;;
+    esac
+    if [[ ! -L "$home/$rel" ]]; then
+      echo "check-change: missing stow symlink for $host: $rel" >&2
+      exit 1
+    fi
+    resolved=$(readlink -m -- "$home/$rel")
+    if [[ "$resolved" != "$copy/$source" ]]; then
+      echo "check-change: wrong stow target for $host: $rel" >&2
+      exit 1
+    fi
+  done
+}
+
+seed_legacy_system_links() {
+  local host=$1 rel source
+  local -a pairs=()
+  case "$host" in
+    pc) pairs=("system/etc/nftables.conf:host-pc/system/etc/nftables.conf") ;;
+    laptop)
+      pairs=(
+        "system/bin/power-brightness:host-laptop/system/bin/power-brightness"
+        "system/udev/99-power-brightness.rules:host-laptop/system/udev/99-power-brightness.rules"
+      )
+      ;;
+  esac
+  for pair in "${pairs[@]}"; do
+    rel=${pair%%:*}
+    source=${pair#*:}
+    mkdir -p -- "$home/$(dirname -- "$rel")"
+    if [[ ! -e "$home/$rel" && ! -L "$home/$rel" ]]; then
+      ln -s -- "$copy/$source" "$home/$rel"
+    fi
+  done
+}
+
+capture_legacy_system_links() {
+  local host=$1 rel
+  legacy_system_links=()
+  case "$host" in
+    pc) legacy_system_links[system/etc/nftables.conf]=$(readlink -m -- "$home/system/etc/nftables.conf") ;;
+    laptop)
+      legacy_system_links[system/bin/power-brightness]=$(readlink -m -- "$home/system/bin/power-brightness")
+      legacy_system_links[system/udev/99-power-brightness.rules]=$(readlink -m -- "$home/system/udev/99-power-brightness.rules")
+      ;;
+  esac
+}
+
+assert_legacy_system_links_preserved() {
+  local rel target
+  for rel in "${!legacy_system_links[@]}"; do
+    target=${legacy_system_links[$rel]}
+    if [[ ! -L "$home/$rel" ]] || [[ "$(readlink -m -- "$home/$rel")" != "$target" ]]; then
+      echo "check-change: update removed or changed a pre-existing ~/system link: $rel" >&2
+      exit 1
+    fi
+  done
+}
+
+assert_no_home_system_tree() {
+  if [[ -e "$home/system" || -L "$home/system" ]]; then
+    echo "check-change: fresh $host install created an unwanted ~/system tree" >&2
+    exit 1
+  fi
+}
+
 check_export() {
   run_in_home noctalia config export merged --credentials omit >"$sandbox/after.toml"
   if [[ "$scope" != shared && "$scope" != "$host" ]]; then
     diff -u "$sandbox/before.toml" "$sandbox/after.toml"
   fi
 }
+
+declare -A legacy_system_links=()
 
 for host in pc laptop; do
   home="$sandbox/$host"
@@ -50,16 +131,23 @@ for host in pc laptop; do
     cat "$sandbox/base-$host.log" >&2
     exit 1
   fi
+  assert_stowed_configs "$host"
+  seed_legacy_system_links "$host"
+  capture_legacy_system_links "$host"
   run_in_home noctalia config export merged --credentials omit >"$sandbox/before.toml"
 
   run_in_home git -C "$copy" checkout --quiet --detach "$revision"
   run_in_home "$copy/apply.sh" "$host"
+  assert_stowed_configs "$host"
+  assert_legacy_system_links_preserved
   check_export
 
   mv "$home" "$sandbox/upgrade-$host"
   mkdir -p -m 700 "$home" "$runtime"
   mv "$sandbox/upgrade-$host/.dotfiles" "$copy"
   run_in_home "$copy/apply.sh" "$host"
+  assert_stowed_configs "$host"
+  assert_no_home_system_tree
   check_export
   printf '%s: обновление и чистая установка прошли\n' "$host"
 done

@@ -275,7 +275,10 @@ if [ "$host" = pc ]; then other=laptop; else other=pc; fi
 # Preflight (-n) считает ровно те же действия и не трогает $HOME, поэтому
 # конфликт виден до снятия действующего профиля. Ссылки, оставшиеся от
 # прежнего расположения файла в другом пакете, stow переключает сам.
-stow_ops=(-t "$HOME" --no-folding -D "host-$other" -S "${packages[@]}")
+# Папка `system/` в host-пакетах предназначена для ручного развёртывания в /
+# (например, /etc/nftables.conf), а не в $HOME. Точное совпадение не затрагивает
+# `.config/systemd` и другие обычные пользовательские конфиги.
+stow_ops=(-t "$HOME" --no-folding --ignore='^system$' -D "host-$other" -S "${packages[@]}")
 
 printf 'apply.sh: preflight stow\n'
 if ! stow_out=$(stow -n "${stow_ops[@]}" 2>&1); then
