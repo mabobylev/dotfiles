@@ -51,3 +51,18 @@ enabled = true
 timeout = 3600
 action = "screen_off"
 enabled = true
+
+# Устойчивые предпочтения рабочего ПК, перенесённые из GUI-настроек Noctalia.
+[lockscreen]
+fingerprint = false
+
+[shell]
+screen_time_colorize_icons = true
+umbriel_audio_provider_enabled = true
+
+[shell.screen_corners]
+enabled = true
+
+[plugin_settings."yuuto/arch-updater"]
+auto_check_hours = 8
+flatpak_enabled = false
