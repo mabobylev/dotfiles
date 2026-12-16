@@ -61,3 +61,9 @@ new = green bold
   abbrevCommit = true
 ; [coderabbit]
 	; machineId = cli/0b36c018eea54f51b0d624d26952ae96
+[credential "https://github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
