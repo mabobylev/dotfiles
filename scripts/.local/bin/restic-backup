@@ -54,6 +54,8 @@ restic unlock >>"$LOG" 2>&1 || true
 PATHS=()
 for p in \
     "$HOME/Music" "$HOME/Workspace" "$HOME/Documents" "$HOME/.notes" \
+    "$HOME/Projects/RPR/Active" "$HOME/Projects/RPR/Sketches" "$HOME/Projects/RPR/Archive" \
+    "$HOME/Projects/BTW/Active" "$HOME/Projects/BTW/Sketches" "$HOME/Projects/BTW/Archive" \
     "$HOME/Projects/MDW/Active" "$HOME/Projects/MDW/Sketches" "$HOME/Projects/MDW/Archive" "$HOME/Projects/Shared" "$HOME/Projects/Masters" \
     "$HOME/.ssh" "$HOME/.gnupg" \
     "$HOME/.config/dconf" "$HOME/.config/autostart" "$HOME/.config/REAPER" \
@@ -81,6 +83,26 @@ EXCLUDES=(
     --exclude='**/.gnupg/S.gpg-agent*'
     --exclude='**/.gnupg/*.lock'
 )
+
+# Keep Bitwig autosaves only for MyTranceTheme1, including its versions.
+# Escape glob metacharacters because Restic interprets exclude paths as patterns.
+escape_restic_glob() {
+    local value=$1
+    value=${value//\\/\\\\}
+    value=${value//\*/\\*}
+    value=${value//\?/\\?}
+    value=${value//\[/\\[}
+    printf '%s' "$value"
+}
+BTW_ROOT=$HOME/Projects/BTW
+if [ -d "$BTW_ROOT" ]; then
+    while IFS= read -r -d '' autosaves; do
+        while IFS= read -r -d '' entry; do
+            [ "${entry##*/}" = MyTranceTheme1 ] && continue
+            EXCLUDES+=("--exclude=$(escape_restic_glob "$entry")")
+        done < <(find "$autosaves" -mindepth 1 -maxdepth 1 -print0)
+    done < <(find "$BTW_ROOT/Active" "$BTW_ROOT/Sketches" "$BTW_ROOT/Archive" -type d -name auto-backups -prune -print0 2>/dev/null || true)
+fi
 
 if ! restic backup --retry-lock 15m --tag auto "${EXCLUDES[@]}" "${PATHS[@]}" >>"$LOG" 2>&1; then
     log "FAIL: restic backup завершился с ошибкой"
