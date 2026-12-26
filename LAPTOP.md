@@ -53,7 +53,7 @@ sudo pacman -S --needed --noconfirm \
   umbriel xdg-desktop-portal-umbriel luciole
 ```
 
-Не устанавливать: `gpu-screen-recorder-git` (запись экрана на этом APU не
+Не устанавливать: `gpu-screen-recorder` (запись экрана на этом APU не
 нужна), `codexbar-cli` (если на ноутбуке нет `~/.codex/auth.json`),
 `win2xcur`/`python-wand` (только если реально нужен плагин курсоров).
 

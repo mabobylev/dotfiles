@@ -160,7 +160,7 @@ fi
 задаёт весь свой `plugins.enabled` и списки `bar.main.start/center/end`.
 
 Для `file-search` поставлен `ncdu`, для `screen_recorder` —
-`gpu-screen-recorder-git` и `slurp`, для `cursor` — `win2xcur` и
+`gpu-screen-recorder` и `slurp`, для `cursor` — `win2xcur` и
 `python-wand`. Для GTK поставлен `adw-gtk-theme`: шаблон gtk3/gtk4
 переключает `gtk-theme` на `adw-gtk3-dark` и накладывает палитру Noctalia.
 

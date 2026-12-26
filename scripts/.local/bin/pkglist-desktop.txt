@@ -34,7 +34,6 @@ bchunk
 bitwig-studio-earlyaccess
 bluez
 bluez-utils
-breeze-icons
 brightnessctl
 btop
 btrfs-progs
@@ -47,10 +46,10 @@ cmus
 colord
 cracklib
 crql-anina
-deepseek-harness-bin
 dex
 dexed-vst3
 dmg2img
+dragonfly-reverb-clap
 dragonfly-reverb-vst3
 drumgizmo-lv2
 dxvk-bin
@@ -83,6 +82,7 @@ git
 github-cli
 github-store-bin
 gmsynth.lv2
+gpu-screen-recorder
 grim
 gst-libav
 gst-plugin-pipewire
@@ -100,6 +100,7 @@ gvfs-goa
 gvfs-gphoto2
 gvfs-mtp
 gvfs-nfs
+gvfs-smb
 harvid
 hdparm
 helm-synth-lv2
@@ -109,8 +110,10 @@ htop
 hunspell
 i2c-tools
 imagemagick
-imv
+innoextract
 iwd
+jq
+just
 kimi-cli-bin
 less
 lib32-gamemode
@@ -141,17 +144,17 @@ neovim
 net-tools
 networkmanager
 network-manager-applet
-neuralnote-vst3
 new-session-manager
 nordic-theme
 nordzy-cursors
-nsxiv
 ntfs-3g
 numaplayer
 ob-xf-vst3
 odin2-synthesizer-vst3
 odt2txt
 opencode
+opencv
+opencv-samples
 openrgb
 ot-cryptid-docs
 ot-cryptid-vst3
@@ -164,12 +167,10 @@ pavucontrol
 pipewire
 pipewire-alsa
 pipewire-jack
-pipewire-libcamera
 pipewire-pulse
 pkgfile
 plymouth
 pnpm
-portproton
 pwgen
 pwndbg
 python-brotli
@@ -177,8 +178,11 @@ python-brotlicffi
 python-chardet
 python-curl_cffi
 python-dbus
+python-defusedxml
 python-gobject
+python-mss
 python-mutagen
+python-pillow
 python-pip
 python-pipx
 python-pycryptodome
@@ -243,6 +247,7 @@ udiskie
 udisks2
 ultramaster-kr106-vst3
 uml_utilities
+umu-launcher
 unp
 usbasp-udev
 usbutils
@@ -253,6 +258,7 @@ virt-manager
 vital-synth-vst3-bin
 volumeicon
 vulkan-radeon
+wdotool
 wget
 wine-staging
 winetricks
@@ -268,6 +274,9 @@ xarchiver
 xclip
 xdg-desktop-portal
 xdg-desktop-portal-gtk
+# Явно установлен на ПК. В настройках Umbriel выбран портал Umbriel, backend не меняется.
+xdg-desktop-portal-wlr
+xdg-terminal-exec
 xdg-user-dirs
 xdg-user-dirs-gtk
 xdg-utils
@@ -277,8 +286,6 @@ xed
 xf86-video-amdgpu
 xf86-video-ati
 xiccd
-xorg-server
-xorg-xinit
 xorg-xinput
 xorg-xrandr
 xorg-xset
@@ -295,7 +302,6 @@ yabridgectl
 yarn
 yay
 yazi
-ydotool
 yt-dlp
 zam-plugins-lv2
 zed
@@ -318,7 +324,6 @@ zathura-pdf-poppler
 # --- Noctalia / Umbriel environment ---
 adw-gtk-theme
 codexbar-cli
-gpu-screen-recorder-git
 luciole
 ncdu
 noctalia
