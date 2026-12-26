@@ -319,7 +319,7 @@ zathura-pdf-poppler
 adw-gtk-theme
 codexbar-cli
 gpu-screen-recorder-git
-luciole-git
+luciole
 ncdu
 noctalia
 python-wand
