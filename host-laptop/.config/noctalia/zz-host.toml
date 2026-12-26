@@ -1,14 +1,22 @@
-# host-laptop: компактный бар под 1366x768.
-# Codex-метра на ноутбуке нет, тяжёлые виджеты убраны.
-# Состав синхронизирован с текущим состоянием (noctalia config export).
+# host-laptop: раскладка бара как на ПК, адаптированная под 1366x768.
+# Codex-метра нет (нет codexbar-cli/авторизации), screen_recorder не нужен.
 
 [bar.main]
-start = ["launcher", "keyboard_layout", "workspaces", "control-center", "umbriel_companion", "notes", "global_menu"]
-center = ["clock"]
-end = ["media", "notifications", "clipboard", "volume", "brightness", "battery", "sysmon", "weather", "bluetooth", "network", "tray", "session"]
+start = ["weather", "spacer_2", "umbriel_companion", "file_search", "notes", "spacer_2", "taskbar"]
+center = ["workspaces"]
+end = ["media", "arch_updater", "udiskie", "keyboard_layout", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "battery", "sysmon", "tray", "clock", "session"]
 
-[widget.global_menu]
-type = "amancode22/global-menu:menubar"
+[widget.spacer_2]
+expand = false
+
+[widget.taskbar]
+colorize_icons = true
+
+[widget.launcher]
+enabled = false
+
+[widget.wallpaper]
+enabled = false
 
 [plugins]
 enabled = [
@@ -26,7 +34,6 @@ enabled = [
   "vn1k/cursor",
   "vn1k/icons",
   "liamwh/emoji-picker",
-  "amancode22/global-menu",
   "noctalia/wallhaven",
   "noctalia/timer",
 ]
