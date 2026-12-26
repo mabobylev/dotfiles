@@ -24,20 +24,19 @@ command -v umbriel >/dev/null
 
 # Ни одна команда тестовой установки не должна попасть в работающую сессию.
 run_in_home() {
-  env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$home" DOTFILES_DIR="$copy" \
+  env -i PATH="${test_path:-/usr/local/bin:/usr/bin:/bin}" HOME="$home" DOTFILES_DIR="$copy" \
     LANG=C.UTF-8 TERM=xterm-256color XDG_CONFIG_HOME="$home/.config" \
     XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/no-bus" \
     TMUX_TMPDIR="$runtime" "$@"
 }
 
 assert_stowed_configs() {
-  local host=$1 rel source resolved
+  local host=$1 phase=${2:-current} rel source resolved
   for rel in \
     .config/umbriel/config.toml \
     .config/noctalia/config.toml \
     .config/noctalia/zz-host.toml \
-    .config/fish/config.fish \
-    .config/systemd/user/restic-backup.service; do
+    .config/fish/config.fish; do
     case "$rel" in
       .config/umbriel/*) source="umbriel/$rel" ;;
       .config/noctalia/zz-host.toml) source="host-$host/$rel" ;;
@@ -55,6 +54,83 @@ assert_stowed_configs() {
       exit 1
     fi
   done
+  [[ "$phase" != initial ]] || return 0
+  local -a restic_paths=(
+    .local/bin/restic-backup .local/bin/restic-maintenance
+    .config/systemd/user/restic-backup.service
+    .config/systemd/user/restic-backup.timer
+    .config/systemd/user/restic-maintenance.service
+    .config/systemd/user/restic-maintenance.timer
+    .config/systemd/user/restic-failure@.service
+  )
+  for rel in "${restic_paths[@]}"; do
+    if [[ "$host" == pc || "$phase" == legacy ]]; then
+      if [[ ! -L "$home/$rel" || "$(readlink -m -- "$home/$rel")" != "$copy/scripts/$rel" ]]; then
+        echo "check-change: missing managed Restic link for $host: $rel" >&2
+        exit 1
+      fi
+    elif [[ "$phase" == custom && ( "$rel" == .config/systemd/user/restic-failure@.service ||
+      "$rel" == .config/systemd/user/restic-maintenance.timer ) ]]; then
+      [[ -f "$home/$rel" && ! -L "$home/$rel" ]] || {
+        echo "check-change: local unit missing: $rel" >&2; exit 1;
+      }
+    elif [[ -L "$home/$rel" || -e "$home/$rel" ]]; then
+      echo "check-change: unexpected Restic path for laptop: $rel" >&2
+      exit 1
+    fi
+  done
+}
+
+seed_legacy_restic_links() {
+  local rel unit dir="$home/.config/systemd/user/timers.target.wants"
+  local -a paths=(
+    .local/bin/restic-backup .local/bin/restic-maintenance
+    .config/systemd/user/restic-backup.service
+    .config/systemd/user/restic-backup.timer
+    .config/systemd/user/restic-maintenance.service
+    .config/systemd/user/restic-maintenance.timer
+    .config/systemd/user/restic-failure@.service
+  )
+  for rel in "${paths[@]}"; do
+    mkdir -p -- "$(dirname -- "$home/$rel")"
+    if [[ ! -e "$home/$rel" && ! -L "$home/$rel" ]]; then
+      ln -s -- "$copy/scripts/$rel" "$home/$rel"
+    fi
+  done
+  mkdir -p -- "$dir"
+  for unit in restic-backup.timer restic-maintenance.timer; do
+    ln -s -- "$copy/scripts/.config/systemd/user/$unit" "$dir/$unit"
+  done
+  # The old managed wants can coexist with a replacement local unit.
+  rm -- "$home/.config/systemd/user/restic-failure@.service"     "$home/.config/systemd/user/restic-maintenance.timer"
+  printf 'local unit\n' >"$home/.config/systemd/user/restic-failure@.service"
+  printf 'local timer\n' >"$home/.config/systemd/user/restic-maintenance.timer"
+  ln -s -- ../local.timer "$dir/local.timer"
+}
+
+assert_laptop_restic_migrated() {
+  local unit dir="$home/.config/systemd/user/timers.target.wants"
+  for unit in restic-backup.timer restic-maintenance.timer; do
+    if [[ -e "$dir/$unit" || -L "$dir/$unit" ]]; then
+      echo "check-change: stale managed timer: $unit" >&2
+      exit 1
+    fi
+  done
+  [[ -f "$home/.config/systemd/user/restic-failure@.service" &&
+     ! -L "$home/.config/systemd/user/restic-failure@.service" &&
+     -f "$home/.config/systemd/user/restic-maintenance.timer" &&
+     ! -L "$home/.config/systemd/user/restic-maintenance.timer" ]] || {
+    echo 'check-change: local unit was not preserved' >&2
+    exit 1
+  }
+  [[ -L "$dir/local.timer" && "$(readlink -- "$dir/local.timer")" == ../local.timer ]] || {
+    echo 'check-change: unrelated timer link was not preserved' >&2
+    exit 1
+  }
+  [[ "$(cat "$home/systemctl-stops")" == restic-backup.timer ]] || {
+    echo 'check-change: unexpected timer stop' >&2
+    exit 1
+  }
 }
 
 seed_legacy_system_links() {
@@ -131,14 +207,38 @@ for host in pc laptop; do
     cat "$sandbox/base-$host.log" >&2
     exit 1
   fi
-  assert_stowed_configs "$host"
+  assert_stowed_configs "$host" initial
+  if [[ "$host" == laptop ]]; then
+    seed_legacy_restic_links
+    mkdir -p "$sandbox/test-bin"
+    cat >"$sandbox/test-bin/systemctl" <<'MOCK'
+#!/usr/bin/env bash
+case "$*" in
+  '--user show-environment'|'--user daemon-reload') exit 0 ;;
+  '--user stop '*) printf '%s\n' "$3" >>"$HOME/systemctl-stops"; exit 0 ;;
+  *) exit 1 ;;
+esac
+MOCK
+    chmod +x "$sandbox/test-bin/systemctl"
+    test_path="$sandbox/test-bin:/usr/local/bin:/usr/bin:/bin"
+  fi
   seed_legacy_system_links "$host"
   capture_legacy_system_links "$host"
   run_in_home noctalia config export merged --credentials omit >"$sandbox/before.toml"
 
   run_in_home git -C "$copy" checkout --quiet --detach "$revision"
   run_in_home "$copy/apply.sh" "$host"
-  assert_stowed_configs "$host"
+  if [[ "$host" == laptop ]]; then
+    assert_stowed_configs "$host" custom
+    assert_laptop_restic_migrated
+    # Reapplying the new profile must preserve the same local units.
+    run_in_home "$copy/apply.sh" "$host"
+    assert_stowed_configs "$host" custom
+    assert_laptop_restic_migrated
+    unset test_path
+  else
+    assert_stowed_configs "$host"
+  fi
   assert_legacy_system_links_preserved
   check_export
 

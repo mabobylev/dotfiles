@@ -153,10 +153,20 @@ fi
 
 # Бэкапы: таймеры должны быть не только включены, но и запущены.
 if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+  restic_ready=0
+  if command -v restic >/dev/null 2>&1 && [ -r "$HOME/.config/restic/password" ]; then
+    restic_ready=1
+  fi
   for unit in restic-backup.timer restic-maintenance.timer; do
-    if [ -f "$HOME/.config/systemd/user/$unit" ] \
-      && ! systemctl --user is-active --quiet "$unit"; then
-      warn "$unit не запущен — бэкапы не выполняются"
+    if [ -f "$HOME/.config/systemd/user/$unit" ]; then
+      if [ "$restic_ready" -eq 1 ]; then
+        if ! systemctl --user is-active --quiet "$unit"; then
+          warn "$unit не запущен — бэкапы не выполняются"
+        fi
+      elif systemctl --user is-active --quiet "$unit" \
+        || systemctl --user is-enabled --quiet "$unit" 2>/dev/null; then
+        warn "$unit включён, но нет restic или ~/.config/restic/password"
+      fi
     fi
   done
 fi

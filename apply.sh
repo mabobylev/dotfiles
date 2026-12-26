@@ -278,7 +278,56 @@ if [ "$host" = pc ]; then other=laptop; else other=pc; fi
 # Папка `system/` в host-пакетах предназначена для ручного развёртывания в /
 # (например, /etc/nftables.conf), а не в $HOME. Точное совпадение не затрагивает
 # `.config/systemd` и другие обычные пользовательские конфиги.
-stow_ops=(-t "$HOME" --no-folding --ignore='^system$' -D "host-$other" -S "${packages[@]}")
+restic_ignore=()
+if [ "$host" = laptop ]; then
+  # Restic is managed on the PC only. Keep the PC's existing Stow paths stable.
+  restic_ignore=(--ignore='(^|/)restic-(backup|maintenance|failure)([.@].*)?$')
+fi
+stow_ops=(-t "$HOME" --no-folding --ignore='^system$' "${restic_ignore[@]}" -D "host-$other" -S "${packages[@]}")
+
+# Only unlink managed links in real HOME directories, never through a symlink.
+home_real=$(cd "$HOME" && pwd -P)
+local_parent() {
+  local link=$1 parent
+  parent=$(dirname -- "$link")
+  [ "$(readlink -m -- "$parent")" = "$home_real/${parent#"$HOME"/}" ]
+}
+remove_managed_want() {
+  local unit=$1 link target unit_link
+  link="$HOME/.config/systemd/user/timers.target.wants/$unit"
+  target="$dots_real/scripts/.config/systemd/user/$unit"
+  unit_link="$HOME/.config/systemd/user/$unit"
+  if local_parent "$link" && [ -L "$link" ] && [ "$(readlink -m -- "$link")" = "$target" ]; then
+    # A local unit with the same name must never be stopped.
+    if local_parent "$unit_link" && [ -L "$unit_link" ] &&
+      [ "$(readlink -m -- "$unit_link")" = "$target" ] &&
+      command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+      systemctl --user stop "$unit" || return 1
+    fi
+    rm -- "$link"
+  fi
+}
+remove_laptop_restic_links() {
+  local rel target link unit
+  local -a paths=(
+    .local/bin/restic-backup .local/bin/restic-maintenance
+    .config/systemd/user/restic-backup.service
+    .config/systemd/user/restic-backup.timer
+    .config/systemd/user/restic-maintenance.service
+    .config/systemd/user/restic-maintenance.timer
+    .config/systemd/user/restic-failure@.service
+  )
+  for unit in restic-backup.timer restic-maintenance.timer; do
+    remove_managed_want "$unit" || return 1
+  done
+  for rel in "${paths[@]}"; do
+    target="$dots_real/scripts/$rel"
+    link="$HOME/$rel"
+    if local_parent "$link" && [ -L "$link" ] && [ "$(readlink -m -- "$link")" = "$target" ]; then
+      rm -- "$link"
+    fi
+  done
+}
 
 printf 'apply.sh: preflight stow\n'
 if ! stow_out=$(stow -n "${stow_ops[@]}" 2>&1); then
@@ -288,6 +337,9 @@ if ! stow_out=$(stow -n "${stow_ops[@]}" 2>&1); then
 fi
 
 printf 'apply.sh: stow umbriel noctalia luciole home pipewire + общие + host-%s\n' "$host"
+if [ "$host" = laptop ]; then
+  remove_laptop_restic_links
+fi
 stow "${stow_ops[@]}"
 
 # Миграция starship — после stow: конфликт выше не оставляет HOME наполовину
@@ -325,12 +377,23 @@ if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/nu
       printf '  xembsni: нет ~/.local/bin/xembsni — служба не включена\n' >&2
     fi
   fi
-  for unit in restic-backup.timer restic-maintenance.timer; do
-    if [ -f "$HOME/.config/systemd/user/$unit" ]; then
-      systemctl --user enable --now "$unit" >/dev/null \
-        || { printf '  %s: не удалось включить\n' "$unit" >&2; exit 1; }
+  if [ "$host" = pc ]; then
+    restic_ready=0
+    if command -v restic >/dev/null 2>&1 && [ -r "$HOME/.config/restic/password" ]; then
+      restic_ready=1
     fi
-  done
+    for unit in restic-backup.timer restic-maintenance.timer; do
+      if [ -f "$HOME/.config/systemd/user/$unit" ]; then
+        if [ "$restic_ready" -eq 1 ]; then
+          systemctl --user enable --now "$unit" >/dev/null \
+            || { printf '  %s: не удалось включить\n' "$unit" >&2; exit 1; }
+        else
+          printf '  %s: пропущено (нет restic или ~/.config/restic/password)\n' "$unit"
+          remove_managed_want "$unit"
+        fi
+      fi
+    done
+  fi
 else
   printf '  systemd --user недоступен — пропускаю сервисы\n' >&2
 fi
