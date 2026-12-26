@@ -325,10 +325,21 @@ if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/nu
       printf '  xembsni: нет ~/.local/bin/xembsni — служба не включена\n' >&2
     fi
   fi
+  restic_ready=0
+  if command -v restic >/dev/null 2>&1 && [ -r "$HOME/.config/restic/password" ]; then
+    restic_ready=1
+  fi
   for unit in restic-backup.timer restic-maintenance.timer; do
     if [ -f "$HOME/.config/systemd/user/$unit" ]; then
-      systemctl --user enable --now "$unit" >/dev/null \
-        || { printf '  %s: не удалось включить\n' "$unit" >&2; exit 1; }
+      if [ "$restic_ready" -eq 1 ]; then
+        systemctl --user enable --now "$unit" >/dev/null \
+          || { printf '  %s: не удалось включить\n' "$unit" >&2; exit 1; }
+      else
+        printf '  %s: пропущено (нет restic или ~/.config/restic/password)\n' "$unit"
+        # Не systemctl disable: он снимает и stow-ссылку самого юнита.
+        systemctl --user stop "$unit" >/dev/null 2>&1 || true
+        rm -f "$HOME/.config/systemd/user/timers.target.wants/$unit"
+      fi
     fi
   done
 else

@@ -39,17 +39,18 @@ command -v paru || command -v yay || echo "нужен AUR-помощник"
 sudo pacman -S --needed --noconfirm \
   base-devel git stow \
   noctalia adw-gtk-theme wtype upower brightnessctl \
+  python-dbus python-gobject rtkit \
   fzf jq ncdu smartmontools udiskie udisks2 slurp \
   pacman-contrib zenity imagemagick \
   tmux bat lsd starship tree-sitter-cli \
   gvfs glycin ffmpeg poppler 7zip xdg-terminal-exec just
 ```
 
-Из AUR:
+Из official-репозиториев (раньше были в AUR):
 
 ```sh
-paru -S --needed --noconfirm \
-  umbriel-git xdg-desktop-portal-umbriel-git luciole-git
+sudo pacman -S --needed --noconfirm \
+  umbriel xdg-desktop-portal-umbriel luciole
 ```
 
 Не устанавливать: `gpu-screen-recorder-git` (запись экрана на этом APU не
@@ -89,8 +90,11 @@ cd ~/.dotfiles
 ```
 
 `apply.sh` сам снимает предыдущий host-пакет, проверяет конфиги и включает
-таймеры restic. `xembsni` на ноутбуке не нужен: скрипт его не трогает
-(для tray-иконок Lesta/Wine на ПК — раздел про `xembsni` в `README.md`).
+таймеры restic, если установлен `restic` и настроен
+`~/.config/restic/password` (бэкап в `/mnt/data` настроен только на ПК, на
+ноутбуке таймеры остаются выключенными). `xembsni` на ноутбуке не нужен:
+скрипт его не трогает (для tray-иконок Lesta/Wine на ПК — раздел про
+`xembsni` в `README.md`).
 
 На уже настроенном ноутбуке предпочтения из GUI имеют приоритет. Если
 после применения вид отличается от профиля, посмотреть действующие значения:

@@ -30,6 +30,7 @@ pipewire-alsa
 pipewire-pulse
 pipewire-jack
 wireplumber
+rtkit
 gst-plugin-pipewire
 alsa-utils
 pavucontrol
@@ -40,7 +41,6 @@ wl-clipboard
 grim
 slurp
 xdg-desktop-portal
-xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 seatd
 dex
@@ -119,20 +119,17 @@ mpv
 # --- Power management ------------------------------------------------------
 power-profiles-daemon
 
-# --- Python (sway-cheatsheet uses PyGObject) -------------------------------
+# --- Python (Noctalia global-menu, sway-cheatsheet) ------------------------
 python
+python-dbus
 python-gobject
 
 # --- Noctalia / Umbriel environment ---
 adw-gtk-theme
-codexbar-cli
-gpu-screen-recorder-git
-luciole-git
+luciole
 ncdu
 noctalia
-python-wand
-umbriel-git
+umbriel
 upower
-win2xcur
 wtype
-xdg-desktop-portal-umbriel-git
+xdg-desktop-portal-umbriel

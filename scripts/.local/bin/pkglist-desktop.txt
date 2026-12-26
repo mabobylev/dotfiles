@@ -175,6 +175,8 @@ python-brotli
 python-brotlicffi
 python-chardet
 python-curl_cffi
+python-dbus
+python-gobject
 python-mutagen
 python-pip
 python-pipx
@@ -265,7 +267,6 @@ xarchiver
 xclip
 xdg-desktop-portal
 xdg-desktop-portal-gtk
-xdg-desktop-portal-wlr
 xdg-user-dirs
 xdg-user-dirs-gtk
 xdg-utils
@@ -317,12 +318,12 @@ zathura-pdf-poppler
 adw-gtk-theme
 codexbar-cli
 gpu-screen-recorder-git
-luciole-git
+luciole
 ncdu
 noctalia
 python-wand
-umbriel-git
+umbriel
 upower
 win2xcur
 wtype
-xdg-desktop-portal-umbriel-git
+xdg-desktop-portal-umbriel
