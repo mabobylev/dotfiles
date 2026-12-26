@@ -131,8 +131,8 @@ luciole-git
 ncdu
 noctalia
 python-wand
-umbriel-git
+umbriel
 upower
 win2xcur
 wtype
-xdg-desktop-portal-umbriel-git
+xdg-desktop-portal-umbriel
