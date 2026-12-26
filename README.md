@@ -17,7 +17,7 @@
 | `scripts` | скрипты в `~/.local/bin` и user-юниты systemd |
 | `wallp` | обои в `~/.local/backgrounds/wallpapers` |
 | `host-pc` | выход DP-2, виджет Codex-метра |
-| `host-laptop` | eDP-1, тачпад, без blur/теней, компактный бар |
+| `host-laptop` | eDP-1, тачпад, без blur/теней, раскладка бара как на ПК (без Codex-метра, с батареей) |
 
 Таймеры бездействия задаются отдельно в `host-pc/.config/noctalia/zz-host.toml`
 и `host-laptop/.config/noctalia/zz-host.toml`. В обоих профилях блокировка —
@@ -146,7 +146,7 @@ fi
 | `default-apps` | выбор приложений по умолчанию |
 | `cursor`, `icons` | курсоры и иконки |
 | `emoji-picker` | эмодзи по `Mod+.` |
-| `global-menu` | меню активного приложения в баре (`menubar`), только ноутбук |
+| `global-menu` | меню активного приложения в баре (`menubar`); сейчас отключён на обеих машинах |
 | `codexbar-meter` | остаток лимитов Codex из CodexBar (только на ПК) |
 
 Тема, состав бара, список плагинов и обои по умолчанию задаются в
@@ -227,12 +227,13 @@ luciole --version
 - Polkit: нативный агент Noctalia (`polkit_agent = true`), `polkit-gnome`
   больше не нужен.
 - Телеметрия выключена, community-шаблоны включены.
-- Виджеты бара: `sysmon`, `weather`, `taskbar` (на ПК), часы, раскладка,
-  `control-center`, `global_menu` (на ноутбуке), Codex-метр (на ПК), плюс-виджеты плагинов
-  (`umbriel-companion`, `notes`, `file-search`, `arch-updater`, `timer`,
-  `udiskie`). Состав и отступы бара могут отличаться по вкусу; актуальное
-  состояние смотри в `noctalia/config.toml`,
-  `host-*/.config/noctalia/zz-host.toml` и `noctalia config export merged`.
+- Виджеты бара: слева погода, `umbriel_companion`, `file_search`, `notes`,
+  `taskbar`; по центру `workspaces`; справа медиа, `arch_updater`, `udiskie`,
+  раскладка, системные виджеты, `battery`, часы, `session`; на ПК ещё
+  `codex_meter`, на ноутбуке `battery` вместо него. Состав и отступы бара
+  могут отличаться по вкусу; актуальное состояние смотри в
+  `noctalia/config.toml`, `host-*/.config/noctalia/zz-host.toml` и
+  `noctalia config export merged`.
 - Раскладка US/RU переключается по CapsLock (`grp:caps_toggle,grp_led:caps`).
   Индикатор раскладки выведен в бар и переключает по левому клику.
 - Раскладка окон — `dwindle`, как в Sway/i3. Переключить текущий воркспейс:

@@ -29,6 +29,7 @@ pipewire
 pipewire-alsa
 pipewire-pulse
 pipewire-jack
+pipewire-libcamera
 wireplumber
 rtkit
 gst-plugin-pipewire

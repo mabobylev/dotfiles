@@ -43,7 +43,7 @@ sudo pacman -S --needed --noconfirm \
   fzf jq ncdu smartmontools udiskie udisks2 slurp \
   pacman-contrib zenity imagemagick \
   tmux bat lsd starship tree-sitter-cli \
-  gvfs glycin ffmpeg poppler 7zip xdg-terminal-exec just
+  gvfs glycin ffmpeg poppler 7zip xdg-terminal-exec just pipewire-libcamera
 ```
 
 Из official-репозиториев (раньше были в AUR):
@@ -192,8 +192,8 @@ umbriel outputs | sed -n '1,20p'
 ## 5. Noctalia: плагины и шаблоны
 
 Общие параметры виджетов, обоев, погоды, ночного света и шаблонов — в
-`config.toml`. Состав бара, виджет Global Menu и весь список включённых
-плагинов ноутбука — в `host-laptop/.config/noctalia/zz-host.toml`.
+`config.toml`. Состав бара и весь список включённых плагинов ноутбука —
+в `host-laptop/.config/noctalia/zz-host.toml`.
 Проверить результат: `noctalia msg plugins list`. Не включать плагины
 повторно через GUI, если профиль уже их включает.
 
@@ -204,14 +204,14 @@ umbriel outputs | sed -n '1,20p'
 - `salemsayed/codexbar-meter` — только если установлен `codexbar-cli` и
   есть `~/.codex/auth.json`.
 
-Бар на ноутбуке уже подготовлен отдельным файлом
-`host-laptop/.config/noctalia/zz-host.toml`: он подменяет `start`, `center`
-и `end` под 1366 px и не содержит `codex_meter`. На ПК, наоборот,
-`host-pc/.config/noctalia/zz-host.toml` определяет виджет Codex-метра.
-Поэтому в общий `config.toml` эти host-различия не попадают. Если на
-ноутбуке всё-таки нужен Codex-метр — установить `codexbar-cli`, включить
-плагин и добавить `[widget.codex_meter]` плюс `"codex_meter"` в `end`
-в `host-laptop/.config/noctalia/zz-host.toml`.
+Бар на ноутбуке повторяет раскладку ПК (`host-pc/.../zz-host.toml`):
+слева погода, `umbriel_companion`, `file_search`, `notes`, `taskbar`;
+по центру `workspaces`; справа медиа, `arch_updater`, `udiskie`,
+раскладка, системные виджеты, батарея, часы и сессия. Отличия ноутбука:
+`codex_meter` отсутствует (нет `codexbar-cli`/авторизации), добавлена
+`battery`, а `global_menu` отключён, как и на ПК. Если на ноутбуке
+всё-таки нужен Codex-метр — установить `codexbar-cli`, включить плагин
+и добавить `[widget.codex_meter]` плюс `"codex_meter"` в `host-laptop/.../zz-host.toml`.
 
 На Noctalia 5.6.0 `umbriel-companion` и `screen_recorder` не закреплены.
 Если появится `held-back`, сначала проверить совместимость plugin API, а не
@@ -280,14 +280,12 @@ dotfiles-check
 
 Проверить руками:
 
-- бар не переполнен на 1366 px: `zz-host.toml` уже убирает `taskbar`,
-  `file_search`, `arch_updater`, `udiskie` и Codex-метр; если после
-  включения плагинов всё ещё тесно — добавить per-monitor override
-  `[bar.main.monitor.edp1]` с `match = "eDP-1"` и укороченными
-  `start`/`center`/`end`;
+- бар не переполнен на 1366 px: раскладка повторяет ПК (без Codex-метра,
+  `screen_recorder` и `global_menu`); если станет тесно — добавить
+  per-monitor override `[bar.main.monitor.edp1]` с `match = "eDP-1"` и
+  укороченными `start`/`center`/`end`;
 - PortProton/игры не проверять — их нет;
 - CapsLock переключает US/RU, индикатор в баре кликабелен;
-- глобальное меню показывает меню Firefox;
 - скриншоты (`Print`, `Shift+Print`), блокировка (`Mod+Shift+L`),
   автоблокировка через 30 минут, отключение экрана через час бездействия;
 - polkit: `pkexec true` не должен ругаться на отсутствие агента;
