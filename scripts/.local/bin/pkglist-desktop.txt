@@ -274,8 +274,6 @@ xarchiver
 xclip
 xdg-desktop-portal
 xdg-desktop-portal-gtk
-# Явно установлен на ПК. В настройках Umbriel выбран портал Umbriel, backend не меняется.
-xdg-desktop-portal-wlr
 xdg-terminal-exec
 xdg-user-dirs
 xdg-user-dirs-gtk
